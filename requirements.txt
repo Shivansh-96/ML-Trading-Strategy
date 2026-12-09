@@ -1,0 +1,6 @@
+lightgbm>=4.0
+yfinance>=0.2.40
+pandas>=2.0
+numpy>=1.25
+matplotlib>=3.7
+jupyter

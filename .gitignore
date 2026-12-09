@@ -1,0 +1,4 @@
+stock_data_cache.pkl
+strategy_results.png
+.ipynb_checkpoints/
+__pycache__/
