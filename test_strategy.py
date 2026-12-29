@@ -58,3 +58,29 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(w.iloc[1, 5], 0.)
         self.assertEqual(w.iloc[2].sum(), 0.)
         self.assertTrue((w.sum(axis=1) <= 1.0000001).all())
+
+
+class WeeklyTests(unittest.TestCase):
+    def test_hold_without_daily_trades(self):
+        prices = pd.DataFrame({"A": [1, 1, 1, 2, 3, 3]},
+                              index=pd.date_range("2019-12-31", periods=6))
+        signals = pd.DataFrame({"A": [.5]}, index=prices.index[1:2])
+        book = ledger(prices, signals, 0, rebalance=prices.index[2:3])
+        np.testing.assert_allclose(book.net, [0, 0, .5, 1/3, 0])
+        np.testing.assert_allclose(book.turnover, [0, .5, 0, 0, .75])
+
+    def test_rank_buffer(self):
+        from weekly import select
+        scores = pd.Series(range(10, 0, -1))
+        self.assertEqual(select(scores, [7, 8]), [7, 0, 1, 2, 3])
+
+    def test_five_session_label(self):
+        from weekly import labels
+        prices = pd.DataFrame(1., index=range(8), columns=range(15))
+        prices.iloc[1, 0] = 4
+        prices.iloc[6, 0] = 2
+        prices.iloc[6, 1] = 3
+        result = labels(prices)
+        self.assertEqual(result.iloc[0, 0], 0)
+        self.assertEqual(result.iloc[0, 1], 4)
+        self.assertTrue(result.iloc[-6:].isna().all().all())

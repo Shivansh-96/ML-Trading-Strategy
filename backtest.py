@@ -43,7 +43,7 @@ def market(symbols, directory="data"):
     return prices, volume
 
 
-def ledger(prices, signals, fee, lag=1):
+def ledger(prices, signals, fee, lag=1, rebalance=None):
     """Target at t executes at close t+lag. Record P&L on the day earned."""
     if lag < 1:
         raise ValueError("Execution must follow the signal")
@@ -55,9 +55,13 @@ def ledger(prices, signals, fee, lag=1):
     returns = prices[weights.columns].pct_change(fill_method=None).loc[weights.index]
     held = np.zeros(len(weights.columns))
     rows = []
-    for target, change in zip(weights.to_numpy(), returns.to_numpy()):
+    trade = weights.index.isin(rebalance) if rebalance is not None else np.ones(len(weights), dtype=bool)
+    trade[-1] = True
+    for target, change, execute in zip(weights.to_numpy(), returns.to_numpy(), trade):
         gross = held @ change
         drift = held * (1 + change) / (1 + gross)
+        if not execute:
+            target = drift
         cost = 0.0
         # Solve for turnover on post-fee equity, including sales to fund costs.
         for _ in range(6):
